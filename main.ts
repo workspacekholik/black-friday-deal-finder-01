@@ -1,3 +1,9 @@
+// The Deal Ledger — entrypoint.
+//
+// This script hands the finished deal-finder site in for judging: it copies
+// the site's app/ folder and the screenshots/ folder beside this file into
+// the output directory, then writes dossier.json, the summary the judge reads.
+// The site itself is plain static files; this file only moves them into place.
 // A working black-friday-deal-finder-01 entry (Node 22, standard library only): the site is this directory's app/
 // folder, plain static files a browser opens at app/index.html (ES modules, CSS, no build step), its deals held in its
 // own files: nothing it runs, styles or shows loads over the network, and each deal links out to its store. The program
@@ -16,7 +22,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
@@ -28,6 +34,13 @@ mkdirSync(out, { recursive: true });
 cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+
+// Guard: the judge scores the entry from its screenshots, so refuse to hand in
+// an output with no screenshot at all instead of silently shipping an empty one.
+const shotFiles = readdirSync(join(out, 'screenshots')).filter((name) => name.toLowerCase().endsWith('.jpg'));
+if (shotFiles.length === 0) {
+  throw new Error('No .jpg screenshot in /output/screenshots — add screenshots of the site running before handing it in.');
+}
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files and directories in app/ or
